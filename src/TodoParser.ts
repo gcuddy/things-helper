@@ -38,14 +38,16 @@ export class TodoParser extends Context.Tag("TodoParser")<
   static layer = Layer.succeed(TodoParser, {
     parse: (input: string, context: ThingsContext) =>
       Effect.gen(function* () {
-        // Build the system prompt with context
-        const projectNames = context.projects
-          .map((p) => p.title)
-          .filter((t): t is string => t !== null);
+        // Build the system prompt with context including UUIDs
+        const projectsXml = context.projects
+          .filter((p) => p.title !== null)
+          .map((p) => `<project id="${p.uuid}">${p.title}</project>`)
+          .join("\n  ");
 
-        const areaNames = context.areas
-          .map((a) => a.title)
-          .filter((t): t is string => t !== null);
+        const areasXml = context.areas
+          .filter((a) => a.title !== null)
+          .map((a) => `<area id="${a.uuid}">${a.title}</area>`)
+          .join("\n  ");
 
         const tagNames = context.tags
           .map((t) => t.title)
@@ -55,28 +57,32 @@ export class TodoParser extends Context.Tag("TodoParser")<
 
 Your job is to parse natural language task descriptions and extract structured information.
 
-Available Projects: 
+Available Projects (use the id attribute for listId):
 <projects>
-  ${projectNames.length > 0 ? projectNames.map((p) => `<project>${p}</project>`).join("\t\n") : "None"}
+  ${projectsXml || "None"}
 </projects>
+
+Available Areas (use the id attribute for listId if no project matches):
 <areas>
-  ${areaNames.length > 0 ? areaNames.map((p) => `<area>${p}</area>`).join("\t\n") : "None"}
+  ${areasXml || "None"}
 </areas>
+
+Available Tags:
 <tags>
-  ${tagNames.length > 0 ? tagNames.map((p) => `<tag>${p}</tag>`).join("\t\n") : "None"}
+  ${tagNames.length > 0 ? tagNames.map((t) => `<tag>${t}</tag>`).join("\n  ") : "None"}
 </tags>
 
 Guidelines:
 1. Extract a clean, actionable title from the input
-2. If the task clearly belongs to a project (by topic/context), suggest that project
-3. If no project fits but an area does, suggest that area
-4. Add relevant tags if they fit the task
+2. If the task clearly belongs to a project (by topic/context), set listId to that project's id
+3. If no project fits but an area does, set listId to that area's id
+4. Add relevant tags if they fit the task (use the exact tag names)
 5. If the user mentions "today" or urgency, set addToToday to true
 6. Extract any dates mentioned (deadline, when to start)
 7. Add helpful notes if the input contains extra context worth preserving
 
-Be smart about matching - if someone says "call doctor" and there's a "Health" area, assign it there.
-If someone says "fix bug in app" and there's a "App Development" project, assign it there.`;
+Be smart about matching - if someone says "call doctor" and there's a "Health" area, use its id.
+If someone says "fix bug in app" and there's an "App Development" project, use its id.`;
 
         const userPrompt = `Parse this task: "${input}"`;
 

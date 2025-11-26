@@ -82,6 +82,7 @@ const projectsCommand = Command.make("projects", {}, () =>
         : undefined;
       const areaStr = area?.title ? ` (${area.title})` : "";
       yield* Console.log(`  - ${project.title}${areaStr}`);
+      yield* Console.log(`    id: ${project.uuid}`);
     }
 
     yield* Console.log(`\nTotal: ${projects.length} projects`);
@@ -99,6 +100,7 @@ const areasCommand = Command.make("areas", {}, () =>
 
     for (const area of areas) {
       yield* Console.log(`  - ${area.title}`);
+      yield* Console.log(`    id: ${area.uuid}`);
     }
 
     yield* Console.log(`\nTotal: ${areas.length} areas`);
@@ -146,7 +148,7 @@ const OpenAiLive = OpenAiClient.layerConfig({
 });
 
 // Model layer
-const ModelLive = OpenAiLanguageModel.model("gpt-4o-mini");
+const ModelLive = OpenAiLanguageModel.model("gpt-5-mini");
 
 // Combine all layers
 const MainLayer = Layer.mergeAll(

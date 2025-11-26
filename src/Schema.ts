@@ -125,11 +125,8 @@ export class ParsedTodo extends Schema.Class<ParsedTodo>("ParsedTodo")({
   notes: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
     description: "Optional notes/description to add"
   }),
-  projectName: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
-    description: "The name of the project to file under (if any)"
-  }),
-  areaName: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
-    description: "The name of the area to file under (if no project)"
+  listId: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
+    description: "The UUID of the project or area to file under. Use a project ID if one matches, otherwise use an area ID."
   }),
   tagNames: Schema.propertySignature(Schema.NullOr(Schema.Array(Schema.String))).annotations({
     description: "Tag names to apply"
@@ -161,8 +158,9 @@ export class ThingsJsonTodo extends Schema.Class<ThingsJsonTodo>("ThingsJsonTodo
     when: Schema.optional(Schema.String), // "today", "tomorrow", "evening", "anytime", "someday", or date string
     deadline: Schema.optional(Schema.String), // date string
     tags: Schema.optional(Schema.Array(Schema.String)),
-    "list-id": Schema.optional(Schema.String), // project UUID
-    "list": Schema.optional(Schema.String), // project name (creates if doesn't exist)
+    "list-id": Schema.optional(Schema.String), // project or area UUID (takes precedence over list)
+    "list": Schema.optional(Schema.String), // project or area name (creates if doesn't exist)
     "heading": Schema.optional(Schema.String), // heading name within project
+    "heading-id": Schema.optional(Schema.String), // heading UUID within project
   })
 }) {}

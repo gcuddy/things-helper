@@ -64,9 +64,8 @@ export class ThingsClient extends Context.Tag("ThingsClient")<
             when: todo.addToToday ? "today" : (todo.whenDate ?? undefined),
             deadline: todo.deadline ?? undefined,
             tags: todo.tagNames ?? undefined,
-            list: todo.projectName ?? undefined,
-            // Note: if no project, we could use area, but Things URL scheme
-            // doesn't directly support area assignment for todos
+            // Use list-id (UUID) for precise project/area assignment
+            "list-id": todo.listId ?? undefined,
           },
         });
 
