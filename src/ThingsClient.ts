@@ -42,15 +42,17 @@ export class ThingsClient extends Context.Tag("ThingsClient")<
     createTodo: (todo) =>
       Effect.gen(function* () {
         // Build the Things JSON object
+        // Note: ParsedTodo uses NullOr (for OpenAI compatibility) while ThingsJsonTodo
+        // uses optional (for URL scheme JSON output), so we convert null → undefined
         const thingsTodo = new ThingsJsonTodo({
           type: "to-do",
           attributes: {
             title: todo.title,
-            notes: todo.notes,
-            when: todo.addToToday ? "today" : todo.whenDate,
-            deadline: todo.deadline,
-            tags: todo.tagNames,
-            list: todo.projectName,
+            notes: todo.notes ?? undefined,
+            when: todo.addToToday ? "today" : (todo.whenDate ?? undefined),
+            deadline: todo.deadline ?? undefined,
+            tags: todo.tagNames ?? undefined,
+            list: todo.projectName ?? undefined,
             // Note: if no project, we could use area, but Things URL scheme
             // doesn't directly support area assignment for todos
           }

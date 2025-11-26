@@ -2,20 +2,8 @@
  * TodoParser service - uses AI to parse natural language into structured todos
  */
 import { AiError, LanguageModel } from "@effect/ai"
-import { Context, Effect, Layer, Schema } from "effect"
+import { Context, Effect, Layer } from "effect"
 import { Area, ParsedTodo, Project, Tag } from "./Schema.js"
-
-// ============================================================================
-// Error types
-// ============================================================================
-
-export class TodoParserError extends Schema.TaggedError<TodoParserError>()(
-  "TodoParserError",
-  {
-    message: Schema.String,
-    cause: Schema.optional(Schema.Unknown)
-  }
-) {}
 
 // ============================================================================
 // Context for AI parsing
@@ -40,7 +28,7 @@ export class TodoParser extends Context.Tag("TodoParser")<
     readonly parse: (
       input: string,
       context: ThingsContext
-    ) => Effect.Effect<ParsedTodo, TodoParserError | AiError.AiError, LanguageModel.LanguageModel>
+    ) => Effect.Effect<ParsedTodo, AiError.AiError, LanguageModel.LanguageModel>
   }
 >() {
   static layer = Layer.succeed(TodoParser, {
@@ -50,11 +38,11 @@ export class TodoParser extends Context.Tag("TodoParser")<
         const projectNames = context.projects
           .map((p) => p.title)
           .filter((t): t is string => t !== null)
-        
+
         const areaNames = context.areas
           .map((a) => a.title)
           .filter((t): t is string => t !== null)
-        
+
         const tagNames = context.tags
           .map((t) => t.title)
           .filter((t): t is string => t !== null)
@@ -77,62 +65,21 @@ Guidelines:
 7. Add helpful notes if the input contains extra context worth preserving
 
 Be smart about matching - if someone says "call doctor" and there's a "Health" area, assign it there.
-If someone says "fix bug in app" and there's a "App Development" project, assign it there.
-
-Return ONLY valid JSON matching this schema:
-{
-  "title": "string (required)",
-  "notes": "string (optional)",
-  "projectName": "string (optional, must match available project)",
-  "areaName": "string (optional, must match available area)",
-  "tagNames": ["string"] (optional, must match available tags),
-  "addToToday": boolean (optional),
-  "deadline": "YYYY-MM-DD" (optional),
-  "whenDate": "YYYY-MM-DD" (optional)
-}
-
-Return ONLY valid JSON - no markdown code blocks, no explanation.`
+If someone says "fix bug in app" and there's a "App Development" project, assign it there.`
 
         const userPrompt = `Parse this task: "${input}"`
 
-        // Use the LanguageModel to generate structured output
-        const response = yield* LanguageModel.generateText({
+        // Use generateObject for structured output - handles JSON parsing and schema validation
+        const response = yield* LanguageModel.generateObject({
           prompt: [
             { role: "system", content: systemPrompt },
             { role: "user", content: userPrompt }
-          ]
+          ],
+          schema: ParsedTodo,
+          objectName: "ParsedTodo"
         })
 
-        // Parse the response as JSON
-        const text = response.text.trim()
-        
-        // Try to extract JSON from the response (handle markdown code blocks)
-        let jsonText = text
-        if (text.startsWith("```")) {
-          const match = text.match(/```(?:json)?\s*([\s\S]*?)\s*```/)
-          if (match && match[1]) {
-            jsonText = match[1]
-          }
-        }
-
-        try {
-          const parsed = JSON.parse(jsonText)
-          
-          // Decode using Schema
-          const decoded = yield* Schema.decodeUnknown(ParsedTodo)(parsed).pipe(
-            Effect.mapError((e) => new TodoParserError({
-              message: `Failed to decode AI response: ${e.message}`,
-              cause: e
-            }))
-          )
-
-          return decoded
-        } catch (e) {
-          // If JSON parsing fails, create a simple todo with the original input
-          return new ParsedTodo({
-            title: input
-          })
-        }
+        return response.value
       })
   })
 }

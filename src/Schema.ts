@@ -114,25 +114,35 @@ export class TaskTag extends Schema.Class<TaskTag>("TaskTag")({
 // ============================================================================
 
 /**
- * The structured output we expect from the AI when parsing a natural language todo
+ * The structured output we expect from the AI when parsing a natural language todo.
+ * Uses NullOr for optional fields because OpenAI's structured output API requires
+ * all properties to be in the `required` array with nullable types.
  */
 export class ParsedTodo extends Schema.Class<ParsedTodo>("ParsedTodo")({
-  /** The cleaned-up title for the todo */
-  title: Schema.String,
-  /** Optional notes/description to add */
-  notes: Schema.optional(Schema.String),
-  /** The name of the project to file under (if any) */
-  projectName: Schema.optional(Schema.String),
-  /** The name of the area to file under (if no project) */
-  areaName: Schema.optional(Schema.String),
-  /** Tag names to apply */
-  tagNames: Schema.optional(Schema.Array(Schema.String)),
-  /** Whether to add to Today */
-  addToToday: Schema.optional(Schema.Boolean),
-  /** Due date in YYYY-MM-DD format */
-  deadline: Schema.optional(Schema.String),
-  /** When to start in YYYY-MM-DD format */
-  whenDate: Schema.optional(Schema.String)
+  title: Schema.propertySignature(Schema.String).annotations({
+    description: "The cleaned-up title for the todo"
+  }),
+  notes: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
+    description: "Optional notes/description to add"
+  }),
+  projectName: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
+    description: "The name of the project to file under (if any)"
+  }),
+  areaName: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
+    description: "The name of the area to file under (if no project)"
+  }),
+  tagNames: Schema.propertySignature(Schema.NullOr(Schema.Array(Schema.String))).annotations({
+    description: "Tag names to apply"
+  }),
+  addToToday: Schema.propertySignature(Schema.NullOr(Schema.Boolean)).annotations({
+    description: "Whether to add to Today"
+  }),
+  deadline: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
+    description: "Due date in YYYY-MM-DD format"
+  }),
+  whenDate: Schema.propertySignature(Schema.NullOr(Schema.String)).annotations({
+    description: "When to start in YYYY-MM-DD format"
+  })
 }) {}
 
 // ============================================================================
